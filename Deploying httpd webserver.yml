@@ -1,0 +1,50 @@
+---
+- name: deploying httpd web server
+  hosts: centos
+  become: yes
+  become_method: sudo
+
+  vars:
+    http_port: 80
+    web_root: /var/www/html
+
+  tasks:
+
+    - name: Install httpd package
+      ansible.builtin.yum:
+        name: httpd
+        state: present
+
+    - name: Start and enable httpd service
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: yes
+
+    - name: Allow HTTP through firewall
+      ansible.builtin.firewalld:
+        service: http
+        permanent: yes
+        state: enabled
+        immediate: yes
+      ignore_errors: yes
+
+    - name: Deploy default index.html
+      ansible.builtin.copy:
+        dest: "{{ web_root }}/index.html"
+        content: |
+          <html>
+            <head><title>Welcome</title></head>
+            <body>
+              <h1>Deplyoing httpd webserver using ansible</h1>
+              <p>Server: {{ inventory_hostname }}</p>
+            </body>
+          </html>
+        owner: apache
+        group: apache
+        mode: '0644'
+
+    - name: Verify httpd is running
+      ansible.builtin.service:
+        name: httpd
+        state: started
